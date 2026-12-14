@@ -1,5 +1,7 @@
 import { Suspense } from "react";
-import { addItem, deleteItem, toggleReserve, updateItem } from "@/app/actions";
+import { addItem, deleteItem, setMyEmail, toggleReserve, updateItem } from "@/app/actions";
+import { EmailForm } from "@/components/email-form";
+import Link from "next/link";
 import { getMe } from "@/lib/data";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -78,6 +80,14 @@ async function Me({
           subject={`Тайный Санта: ${group.name} — мой личный кабинет`}
           intro={`Мой личный кабинет в группе «${group.name}» (Тайный Санта), ${me.name}:`}
         />
+        <div className="space-y-2 border-t border-gold/15 pt-4">
+          <p className="font-medium text-foreground">Email для восстановления</p>
+          <p className="text-muted-foreground">
+            Если потеряете ссылку, её можно будет получить на почту на странице{" "}
+            <Link href="/recover" className="text-gold underline-offset-4 hover:underline">восстановления</Link>.
+          </p>
+          <EmailForm action={setMyEmail.bind(null, token)} current={me.email} />
+        </div>
       </Notice>
 
       {recipient ? (

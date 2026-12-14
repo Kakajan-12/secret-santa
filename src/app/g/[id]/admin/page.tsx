@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { addExclusion, removeExclusion, removeParticipant, resetDraw } from "@/app/actions";
+import { addExclusion, removeExclusion, removeParticipant, resetDraw, setAdminEmail } from "@/app/actions";
+import { EmailForm } from "@/components/email-form";
 import { getGroupForAdmin } from "@/lib/data";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -71,6 +72,14 @@ async function Admin({
           subject={`Тайный Санта: ${group.name} — ссылка организатора`}
           intro={`Моя ссылка организатора группы «${group.name}» (Тайный Санта). Никому не пересылать:`}
         />
+        <div className="space-y-2 border-t border-gold/15 pt-4">
+          <p className="font-medium text-foreground">Email для восстановления</p>
+          <p className="text-muted-foreground">
+            Если потеряете ссылку, её можно будет получить на почту на странице{" "}
+            <Link href="/recover" className="text-gold underline-offset-4 hover:underline">восстановления</Link>.
+          </p>
+          <EmailForm action={setAdminEmail.bind(null, id, key)} current={group.adminEmail} />
+        </div>
       </Notice>
 
       {isOpen && (

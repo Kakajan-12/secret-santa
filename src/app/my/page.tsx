@@ -17,9 +17,14 @@ export default function MyGroupsPage() {
         </p>
       </div>
       <MyGroups showEmpty title="Сохранённые" />
-      <Link href="/new" className={buttonVariants({ variant: "outline", size: "lg" })}>
-        Создать новую группу
-      </Link>
+      <div className="flex flex-wrap gap-3">
+        <Link href="/recover" className={buttonVariants({ size: "lg" })}>
+          Восстановить ссылки по email
+        </Link>
+        <Link href="/new" className={buttonVariants({ variant: "outline", size: "lg" })}>
+          Создать новую группу
+        </Link>
+      </div>
     </div>
   );
 }

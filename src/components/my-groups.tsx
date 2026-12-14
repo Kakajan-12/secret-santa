@@ -62,7 +62,11 @@ export function MyGroups({ showEmpty = false, title = "Мои группы" }: {
       </ul>
       <p className="text-xs text-muted-foreground">
         Список хранится только в этом браузере. На другом устройстве используйте ссылку, которую
-        отправили себе.
+        отправили себе, или{" "}
+        <Link href="/recover" className="text-gold underline-offset-4 hover:underline">
+          восстановите ссылки по email
+        </Link>
+        .
       </p>
     </section>
   );

@@ -8,6 +8,13 @@
       "when": 1797264261674,
       "tag": "0000_regular_shotgun",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797268151114,
+      "tag": "0001_chilly_dracula",
+      "breakpoints": true
     }
   ]
 }

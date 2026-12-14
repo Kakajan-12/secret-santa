@@ -1,13 +1,15 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { getDb, schema } from "@/db";
 import { newId, newSecret } from "@/lib/ids";
 import { drawAssignments } from "@/lib/draw";
+import { normalizeEmail, requestOrigin, sendLinksEmail, type LinkForEmail } from "@/lib/email";
 
-const { groups, participants, wishlistItems, exclusions } = schema;
+const { groups, participants, wishlistItems, exclusions, emailLog } = schema;
 
 function str(fd: FormData, key: string, max = 200): string | null {
   const v = fd.get(key);
@@ -58,6 +60,7 @@ export async function createGroup(formData: FormData) {
   const eventDate = str(formData, "eventDate", 10);
   const id = newId();
   const adminKey = newSecret();
+  const adminEmail = normalizeEmail(str(formData, "adminEmail", 120));
   const db = await getDb();
   await db.insert(groups).values({
     id,
@@ -65,8 +68,23 @@ export async function createGroup(formData: FormData) {
     budget: str(formData, "budget", 40),
     eventDate: eventDate && /^\d{4}-\d{2}-\d{2}$/.test(eventDate) ? eventDate : null,
     adminKey,
+    adminEmail,
   });
-  redirect(`/g/${id}/admin?key=${adminKey}`);
+  const path = `/g/${id}/admin?key=${adminKey}`;
+  if (adminEmail) {
+    const origin = await requestOrigin();
+    after(() =>
+      sendLinksEmail({
+        to: adminEmail,
+        origin,
+        subject: `Ссылка организатора: ${name}`,
+        title: "Группа создана",
+        lead: "Сохраните это письмо — по ссылке ниже вы управляете группой.",
+        links: [{ groupName: name, role: "admin", path }],
+      }),
+    );
+  }
+  redirect(path);
 }
 
 export async function joinGroup(groupId: string, formData: FormData) {
@@ -77,14 +95,108 @@ export async function joinGroup(groupId: string, formData: FormData) {
   if (!group) throw new Error("Группа не найдена");
   if (group.status !== "open") throw new Error("Жеребьёвка уже прошла — вступить нельзя");
   const token = newSecret();
-  await db.insert(participants).values({
-    id: newId(),
-    groupId,
-    name,
-    email: str(formData, "email", 120),
-    token,
-  });
-  redirect(`/g/${groupId}/me?token=${token}`);
+  const email = normalizeEmail(str(formData, "email", 120));
+  await db.insert(participants).values({ id: newId(), groupId, name, email, token });
+  const path = `/g/${groupId}/me?token=${token}`;
+  if (email) {
+    const origin = await requestOrigin();
+    after(() =>
+      sendLinksEmail({
+        to: email,
+        origin,
+        subject: `Ваш кабинет Тайного Санты: ${group.name}`,
+        title: `Вы в группе, ${name}!`,
+        lead: "Сохраните это письмо — по ссылке ниже вы узнаете, кому дарите подарок.",
+        links: [{ groupName: group.name, role: "participant", name, path }],
+      }),
+    );
+  }
+  redirect(path);
+}
+
+/* ---------- E-mail for link recovery ---------- */
+
+export type EmailFormState = { ok?: boolean; error?: string } | null;
+
+export async function setMyEmail(token: string, _prev: EmailFormState, formData: FormData): Promise<EmailFormState> {
+  const { db, me } = await requireParticipant(token);
+  const raw = str(formData, "email", 120);
+  const email = normalizeEmail(raw);
+  if (raw && !email) return { error: "Похоже, в адресе ошибка" };
+  await db.update(participants).set({ email }).where(eq(participants.id, me.id));
+  refresh();
+  return { ok: true };
+}
+
+export async function setAdminEmail(
+  groupId: string,
+  key: string,
+  _prev: EmailFormState,
+  formData: FormData,
+): Promise<EmailFormState> {
+  const { db } = await requireAdmin(groupId, key);
+  const raw = str(formData, "email", 120);
+  const email = normalizeEmail(raw);
+  if (raw && !email) return { error: "Похоже, в адресе ошибка" };
+  await db.update(groups).set({ adminEmail: email }).where(eq(groups.id, groupId));
+  refresh();
+  return { ok: true };
+}
+
+const RECOVERY_COOLDOWN_MS = 60_000;
+
+export async function requestRecovery(_prev: EmailFormState, formData: FormData): Promise<EmailFormState> {
+  const email = normalizeEmail(str(formData, "email", 120));
+  if (!email) return { error: "Введите корректный email" };
+  const db = await getDb();
+
+  // Simple per-address rate limit so the form can't be used to spam someone.
+  const [log] = await db.select().from(emailLog).where(eq(emailLog.email, email));
+  if (log && Date.now() - log.lastSentAt.getTime() < RECOVERY_COOLDOWN_MS) {
+    return { error: "Письмо уже отправлено. Повторить можно через минуту." };
+  }
+  await db
+    .insert(emailLog)
+    .values({ email, lastSentAt: new Date() })
+    .onConflictDoUpdate({ target: emailLog.email, set: { lastSentAt: new Date() } });
+
+  const adminGroups = await db
+    .select({ id: groups.id, name: groups.name, adminKey: groups.adminKey })
+    .from(groups)
+    .where(sql`lower(${groups.adminEmail}) = ${email}`)
+    .orderBy(desc(groups.createdAt));
+  const memberships = await db
+    .select({ groupId: participants.groupId, name: participants.name, token: participants.token, groupName: groups.name })
+    .from(participants)
+    .innerJoin(groups, eq(groups.id, participants.groupId))
+    .where(sql`lower(${participants.email}) = ${email}`)
+    .orderBy(desc(participants.createdAt));
+
+  const links: LinkForEmail[] = [
+    ...adminGroups.map((g) => ({ groupName: g.name, role: "admin" as const, path: `/g/${g.id}/admin?key=${g.adminKey}` })),
+    ...memberships.map((m) => ({
+      groupName: m.groupName,
+      role: "participant" as const,
+      name: m.name,
+      path: `/g/${m.groupId}/me?token=${m.token}`,
+    })),
+  ];
+
+  // Same answer whether or not we found anything, so the form doesn't reveal who uses the service.
+  if (links.length) {
+    const origin = await requestOrigin();
+    after(() =>
+      sendLinksEmail({
+        to: email,
+        origin,
+        subject: "Ваши ссылки Тайного Санты",
+        title: "Ваши ссылки",
+        lead: "Вот все группы, привязанные к этому адресу.",
+        links,
+      }),
+    );
+  }
+  return { ok: true };
 }
 
 /* ---------- Wishlist ---------- */

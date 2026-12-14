@@ -14,6 +14,7 @@ export const groups = pgTable("groups", {
   budget: text("budget"),
   eventDate: date("event_date"),
   adminKey: text("admin_key").notNull(),
+  adminEmail: text("admin_email"),
   status: text("status", { enum: ["open", "drawn"] }).notNull().default("open"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
@@ -66,6 +67,12 @@ export const exclusions = pgTable(
   },
   (t) => [primaryKey({ columns: [t.aId, t.bId] })],
 );
+
+/** Rate limiting for "send me my links" e-mails. */
+export const emailLog = pgTable("email_log", {
+  email: text("email").primaryKey(),
+  lastSentAt: timestamp("last_sent_at").notNull().defaultNow(),
+});
 
 export type Group = typeof groups.$inferSelect;
 export type Participant = typeof participants.$inferSelect;

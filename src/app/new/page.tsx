@@ -33,6 +33,13 @@ export default function NewGroupPage() {
               <Input id="eventDate" name="eventDate" type="date" />
             </div>
           </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="adminEmail">Ваш email (необязательно)</Label>
+            <Input id="adminEmail" name="adminEmail" type="email" maxLength={120} placeholder="you@example.com" />
+            <p className="text-xs text-muted-foreground">
+              Пришлём ссылку организатора и поможем восстановить её, если потеряете.
+            </p>
+          </div>
           <SubmitButton size="lg" className="w-full" pendingText="Создаём…">
             Создать группу
           </SubmitButton>

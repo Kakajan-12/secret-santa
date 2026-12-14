@@ -55,6 +55,9 @@ async function Join({ params }: { params: Promise<{ id: string }> }) {
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email (необязательно)</Label>
                 <Input id="email" name="email" type="email" maxLength={120} placeholder="anya@example.com" />
+                <p className="text-xs text-muted-foreground">
+                  Пришлём ссылку на ваш кабинет и поможем восстановить её, если потеряете.
+                </p>
               </div>
               <SubmitButton size="lg" className="w-full" pendingText="Вступаем…">
                 Вступить в группу
@@ -62,7 +65,11 @@ async function Join({ params }: { params: Promise<{ id: string }> }) {
               <p className="text-center text-xs text-muted-foreground">
                 Уже вступали?{" "}
                 <Link href="/my" className="text-gold underline-offset-4 hover:underline">
-                  Найдите свой кабинет в «Мои группы»
+                  Мои группы
+                </Link>{" "}
+                ·{" "}
+                <Link href="/recover" className="text-gold underline-offset-4 hover:underline">
+                  восстановить по email
                 </Link>
               </p>
             </form>
