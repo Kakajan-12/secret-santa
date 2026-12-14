@@ -1,0 +1,69 @@
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { joinGroup } from "@/app/actions";
+import { getPublicGroup } from "@/lib/data";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SubmitButton } from "@/components/submit-button";
+import { GroupInfo } from "@/components/group-info";
+import { PageSkeleton } from "@/components/page-skeleton";
+
+export default function JoinPage(props: PageProps<"/g/[id]/join">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Join params={props.params} />
+    </Suspense>
+  );
+}
+
+async function Join({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const data = await getPublicGroup(id);
+  if (!data) notFound();
+  const { group, memberNames } = data;
+
+  return (
+    <div className="space-y-6">
+      <GroupInfo group={group} />
+      {memberNames.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Уже в группе: {memberNames.join(", ")}
+        </p>
+      )}
+      {group.status === "open" ? (
+        <Card className="max-w-lg">
+          <CardHeader>
+            <CardTitle>Присоединиться</CardTitle>
+            <CardDescription>
+              После этого вы получите личную ссылку. Сохраните её — по ней вы увидите, кому
+              дарите подарок.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form action={joinGroup.bind(null, id)} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="name">Ваше имя</Label>
+                <Input id="name" name="name" required maxLength={60} placeholder="Аня" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Email (необязательно)</Label>
+                <Input id="email" name="email" type="email" maxLength={120} placeholder="anya@example.com" />
+              </div>
+              <SubmitButton size="lg" className="w-full" pendingText="Вступаем…">
+                Вступить в группу
+              </SubmitButton>
+            </form>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="max-w-lg">
+          <CardContent>
+            Жеребьёвка в этой группе уже проведена, вступить нельзя. Если вы участник — откройте
+            свою личную ссылку.
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
