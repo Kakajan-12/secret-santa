@@ -28,8 +28,11 @@ function safeUrl(v: string | null): string | null {
 
 function price(v: string | null): number | null {
   if (!v) return null;
-  const n = Number(v.replace(/[^\d]/g, ""));
-  return Number.isFinite(n) && n > 0 ? Math.min(n, 100_000_000) : null;
+  // Whole US dollars: "$29.99" -> 30, "1,200" -> 1200
+  const cleaned = v.replace(/[^\d.,]/g, "");
+  const normalized = /,\d{1,2}$/.test(cleaned) ? cleaned.replace(",", ".") : cleaned.replace(/,/g, "");
+  const n = Math.round(Number.parseFloat(normalized));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 1_000_000) : null;
 }
 
 async function requireAdmin(groupId: string, key: string) {

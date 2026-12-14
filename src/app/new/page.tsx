@@ -26,7 +26,7 @@ export default function NewGroupPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="budget">Бюджет</Label>
-              <Input id="budget" name="budget" maxLength={40} placeholder="до 3000 ₽" />
+              <Input id="budget" name="budget" maxLength={40} placeholder="до $50" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="eventDate">Дата обмена</Label>

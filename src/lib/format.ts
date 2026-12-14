@@ -4,5 +4,5 @@ export function formatDate(d: string | null) {
 }
 
 export function formatPrice(p: number | null) {
-  return p == null ? null : `${p.toLocaleString("ru-RU")} ₽`;
+  return p == null ? null : `$${p.toLocaleString("en-US")}`;
 }

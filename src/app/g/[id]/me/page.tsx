@@ -205,8 +205,8 @@ function ItemFields({ item, prefix }: { item?: ItemView; prefix: string }) {
         <Input id={`${prefix}-url`} name="url" maxLength={500} defaultValue={item?.url ?? ""} placeholder="https://…" />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`${prefix}-price`}>Цена, ₽</Label>
-        <Input id={`${prefix}-price`} name="price" inputMode="numeric" maxLength={12} defaultValue={item?.price ?? ""} placeholder="2500" />
+        <Label htmlFor={`${prefix}-price`}>Цена, $</Label>
+        <Input id={`${prefix}-price`} name="price" inputMode="decimal" maxLength={12} defaultValue={item?.price ?? ""} placeholder="30" />
       </div>
       <div className="space-y-1.5 sm:col-span-2">
         <Label htmlFor={`${prefix}-note`}>Комментарий</Label>
