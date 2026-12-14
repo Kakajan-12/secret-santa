@@ -10,6 +10,8 @@ import { SubmitButton } from "@/components/submit-button";
 import { CopyLink } from "@/components/copy-link";
 import { DrawButton } from "@/components/draw-button";
 import { GroupInfo } from "@/components/group-info";
+import { Notice } from "@/components/notice";
+import { KeyRound } from "lucide-react";
 import { PageSkeleton } from "@/components/page-skeleton";
 
 export default function AdminPage(props: PageProps<"/g/[id]/admin">) {
@@ -21,7 +23,7 @@ export default function AdminPage(props: PageProps<"/g/[id]/admin">) {
 }
 
 const selectClass =
-  "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-10 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 async function Admin({
   params,
@@ -53,18 +55,15 @@ async function Admin({
   const nameOf = new Map(members.map((m) => [m.id, m.name]));
 
   return (
-    <div className="space-y-6">
-      <GroupInfo group={group} />
+    <div className="space-y-8">
+      <GroupInfo group={group} kicker="Панель организатора" />
 
-      <Card className="border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30">
-        <CardContent className="space-y-1 text-sm">
-          <p className="font-medium">🔑 Это страница организатора.</p>
-          <p className="text-muted-foreground">
-            Сохраните её адрес в закладки — без него вы не сможете управлять группой. Не
-            отправляйте его участникам.
-          </p>
-        </CardContent>
-      </Card>
+      <Notice icon={KeyRound} title="Это страница организатора">
+        <p className="text-muted-foreground">
+          Сохраните её адрес в закладки — без него вы не сможете управлять группой. Не
+          отправляйте его участникам.
+        </p>
+      </Notice>
 
       {isOpen && (
         <Card>
@@ -94,7 +93,7 @@ async function Admin({
           {members.length === 0 ? (
             <p className="text-sm text-muted-foreground">Пока никто не присоединился.</p>
           ) : (
-            <ul className="divide-y">
+            <ul className="divide-y divide-gold/10">
               {members.map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
@@ -102,7 +101,7 @@ async function Admin({
                     {m.email && <div className="truncate text-xs text-muted-foreground">{m.email}</div>}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <Badge variant={m.itemCount ? "secondary" : "outline"}>
+                    <Badge variant={m.itemCount ? "secondary" : "outline"} className="ring-1 ring-gold/15">
                       {m.itemCount ? `вишлист: ${m.itemCount}` : "вишлист пуст"}
                     </Badge>
                     {isOpen && (
@@ -133,7 +132,7 @@ async function Admin({
               {exclusions.map((e) => (
                 <li key={`${e.aId}|${e.bId}`} className="flex items-center justify-between gap-2 text-sm">
                   <span>
-                    {nameOf.get(e.aId)} ⇄ {nameOf.get(e.bId)}
+                    {nameOf.get(e.aId)} <span className="px-1 text-gold">⇄</span> {nameOf.get(e.bId)}
                   </span>
                   {isOpen && (
                     <form action={removeExclusion.bind(null, id, key, e.aId, e.bId)}>

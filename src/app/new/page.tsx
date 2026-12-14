@@ -10,14 +10,15 @@ export const metadata: Metadata = { title: "Новая группа — Тайн
 export default function NewGroupPage() {
   return (
     <Card className="mx-auto max-w-lg">
-      <CardHeader>
-        <CardTitle className="text-2xl">Новая группа</CardTitle>
+      <CardHeader className="space-y-1">
+        <p className="text-xs font-medium tracking-[0.3em] text-gold uppercase">Шаг 1</p>
+        <CardTitle className="text-3xl">Новая группа</CardTitle>
         <CardDescription>
           После создания вы получите ссылку организатора и ссылку-приглашение для участников.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={createGroup} className="space-y-4">
+        <form action={createGroup} className="space-y-5">
           <div className="space-y-1.5">
             <Label htmlFor="name">Название</Label>
             <Input id="name" name="name" required maxLength={80} placeholder="Новый год в офисе" />

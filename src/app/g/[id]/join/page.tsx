@@ -24,12 +24,17 @@ async function Join({ params }: { params: Promise<{ id: string }> }) {
   const { group, memberNames } = data;
 
   return (
-    <div className="space-y-6">
-      <GroupInfo group={group} />
+    <div className="space-y-8">
+      <GroupInfo group={group} kicker="Приглашение" />
       {memberNames.length > 0 && (
-        <p className="text-sm text-muted-foreground">
-          Уже в группе: {memberNames.join(", ")}
-        </p>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Уже в группе:</span>
+          {memberNames.map((n, i) => (
+            <span key={i} className="rounded-full bg-secondary px-3 py-1 ring-1 ring-gold/15">
+              {n}
+            </span>
+          ))}
+        </div>
       )}
       {group.status === "open" ? (
         <Card className="max-w-lg">

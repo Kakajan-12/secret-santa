@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { SubmitButton } from "@/components/submit-button";
 import { CopyLink } from "@/components/copy-link";
 import { GroupInfo } from "@/components/group-info";
+import { Notice } from "@/components/notice";
+import { Bookmark, Check, ExternalLink, Gift, Hourglass, Plus } from "lucide-react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { formatPrice } from "@/lib/format";
 
@@ -55,27 +57,29 @@ async function Me({
   const { me, group, myItems, recipient } = data;
 
   return (
-    <div className="space-y-6">
-      <GroupInfo group={group} />
-      <p className="text-lg">
-        Привет, <span className="font-semibold">{me.name}</span>! 👋
-      </p>
+    <div className="space-y-8">
+      <GroupInfo group={group} kicker={`Личный кабинет · ${me.name}`} />
 
-      <Card className="border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30">
-        <CardContent className="space-y-3 text-sm">
-          <p>
-            🔖 <span className="font-medium">Сохраните эту ссылку</span> — это ваш вход. По ней вы
-            узнаете, кому дарите подарок.
-          </p>
-          <CopyLink path={`/g/${id}/me?token=${token}`} />
-        </CardContent>
-      </Card>
+      <Notice icon={Bookmark} title="Сохраните эту ссылку — это ваш вход">
+        <p className="text-muted-foreground">По ней вы узнаете, кому дарите подарок.</p>
+        <CopyLink path={`/g/${id}/me?token=${token}`} />
+      </Notice>
 
       {recipient ? (
-        <Card className="border-primary/40 ring-2 ring-primary/20">
-          <CardHeader>
-            <CardDescription>Вы — Тайный Санта для</CardDescription>
-            <CardTitle className="text-3xl">🎁 {recipient.name}</CardTitle>
+        <Card className="relative ring-2 ring-gold/40">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-gold to-primary"
+          />
+          <CardHeader className="items-center space-y-2 text-center">
+            <span className="mx-auto grid size-12 place-items-center rounded-full bg-gold-soft text-gold ring-1 ring-gold/40">
+              <Gift className="size-6" />
+            </span>
+            <CardDescription className="text-xs tracking-[0.3em] text-gold uppercase">
+              Вы — Тайный Санта для
+            </CardDescription>
+            <CardTitle className="text-4xl sm:text-5xl">{recipient.name}</CardTitle>
+            <div className="ornament mx-auto w-40 text-xs">✦</div>
           </CardHeader>
           <CardContent>
             {recipient.items.length === 0 ? (
@@ -87,11 +91,17 @@ async function Me({
                 {recipient.items.map((item) => {
                   const mine = item.reservedById === me.id;
                   return (
-                    <li key={item.id} className="flex items-start justify-between gap-3 rounded-lg border p-3">
+                    <li key={item.id} className="flex items-start justify-between gap-3 rounded-xl bg-secondary/60 p-4 ring-1 ring-gold/10">
                       <ItemBody item={item} />
                       <form action={toggleReserve.bind(null, token, item.id)} className="shrink-0">
                         <SubmitButton variant={mine ? "default" : "outline"} size="sm">
-                          {mine ? "✓ Беру" : "Я это беру"}
+                          {mine ? (
+                            <>
+                              <Check /> Беру
+                            </>
+                          ) : (
+                            "Я это беру"
+                          )}
                         </SubmitButton>
                       </form>
                     </li>
@@ -106,9 +116,12 @@ async function Me({
         </Card>
       ) : (
         <Card>
-          <CardContent className="text-sm text-muted-foreground">
-            🎲 Жеребьёвка ещё не проведена. Когда организатор её запустит, здесь появится имя
-            человека, которому вы дарите подарок, и его вишлист.
+          <CardContent className="flex gap-4 text-sm text-muted-foreground">
+            <Hourglass className="mt-0.5 size-5 shrink-0 text-gold" aria-hidden />
+            <p>
+              Жеребьёвка ещё не проведена. Когда организатор её запустит, здесь появится имя
+              человека, которому вы дарите подарок, и его вишлист.
+            </p>
           </CardContent>
         </Card>
       )}
@@ -122,7 +135,7 @@ async function Me({
           {myItems.length > 0 && (
             <ul className="space-y-3">
               {myItems.map((item) => (
-                <li key={item.id} className="rounded-lg border p-3">
+                <li key={item.id} className="rounded-xl bg-secondary/60 p-4 ring-1 ring-gold/10">
                   <div className="flex items-start justify-between gap-3">
                     <ItemBody item={item} />
                     <form action={deleteItem.bind(null, token, item.id)} className="shrink-0">
@@ -145,8 +158,10 @@ async function Me({
             </ul>
           )}
 
-          <form action={addItem.bind(null, token)} className="rounded-lg border border-dashed p-4">
-            <div className="mb-3 font-medium">Добавить желание</div>
+          <form action={addItem.bind(null, token)} className="rounded-xl border border-dashed border-gold/30 p-5">
+            <div className="mb-4 flex items-center gap-2 font-medium">
+              <Plus className="size-4 text-gold" aria-hidden /> Добавить желание
+            </div>
             <ItemFields prefix="new" />
             <SubmitButton className="mt-3" pendingText="Добавляем…">
               Добавить
@@ -164,14 +179,15 @@ function ItemBody({ item }: { item: ItemView }) {
     <div className="min-w-0 space-y-1">
       <div className="font-medium break-words">
         {item.url ? (
-          <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline-offset-4 hover:underline">
-            {item.title} ↗
+          <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="text-gold underline-offset-4 hover:underline">
+            {item.title}
+            <ExternalLink className="ml-1 inline size-3.5 align-baseline" aria-hidden />
           </a>
         ) : (
           item.title
         )}
       </div>
-      {price && <div className="text-sm text-muted-foreground">≈ {price}</div>}
+      {price && <div className="text-sm text-gold/80">≈ {price}</div>}
       {item.note && <p className="text-sm whitespace-pre-line break-words text-muted-foreground">{item.note}</p>}
     </div>
   );
