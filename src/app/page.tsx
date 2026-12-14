@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { ListChecks, Lock, Send, Shuffle, Sparkles, TreePine, UserX } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { MyGroups } from "@/components/my-groups";
-
 const steps = [
   { icon: TreePine, title: "Создайте группу", text: "Название, бюджет и дата обмена подарками." },
   { icon: Send, title: "Пригласите участников", text: "Одна ссылка для всех, регистрация не нужна." },
@@ -40,8 +38,6 @@ export default function Home() {
           </a>
         </div>
       </section>
-
-      <MyGroups title="Продолжить" />
 
       <section id="how" className="scroll-mt-20 space-y-8">
         <h2 className="text-center font-heading text-3xl font-semibold">Четыре шага</h2>
