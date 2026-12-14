@@ -15,6 +15,13 @@
       "when": 1797268151114,
       "tag": "0001_chilly_dracula",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797279652668,
+      "tag": "0002_living_vampiro",
+      "breakpoints": true
     }
   ]
 }

@@ -24,11 +24,30 @@ export async function getGroupForAdmin(groupId: string, key: string | undefined)
     for (const i of items) counts.set(i.participantId, (counts.get(i.participantId) ?? 0) + 1);
   }
   const excl = await db.select().from(exclusions).where(eq(exclusions.groupId, groupId));
+  const organizer = members.find((m) => m.id === group.organizerParticipantId);
   return {
     group,
-    members: members.map((m) => ({ ...m, itemCount: counts.get(m.id) ?? 0 })),
+    // Only the organizer's own token is exposed here, never other participants'.
+    organizer: organizer ? { name: organizer.name, path: `/g/${groupId}/me?token=${organizer.token}` } : null,
+    members: members.map((m) => ({
+      id: m.id,
+      name: m.name,
+      email: m.email,
+      itemCount: counts.get(m.id) ?? 0,
+    })),
     exclusions: excl,
   };
+}
+
+/** Path to the organizer's own cabinet, if the key is valid and they have joined. */
+export async function getOrganizerCabinet(groupId: string, key: string) {
+  const db = await getDb();
+  const [row] = await db
+    .select({ adminKey: groups.adminKey, token: participants.token })
+    .from(groups)
+    .innerJoin(participants, eq(participants.id, groups.organizerParticipantId))
+    .where(eq(groups.id, groupId));
+  return row && row.adminKey === key ? `/g/${groupId}/me?token=${row.token}` : null;
 }
 
 export async function getPublicGroup(groupId: string) {

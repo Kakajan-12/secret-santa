@@ -15,6 +15,8 @@ export const groups = pgTable("groups", {
   eventDate: date("event_date"),
   adminKey: text("admin_key").notNull(),
   adminEmail: text("admin_email"),
+  /** The organizer's own participant row, if they take part themselves. */
+  organizerParticipantId: text("organizer_participant_id"),
   status: text("status", { enum: ["open", "drawn"] }).notNull().default("open"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

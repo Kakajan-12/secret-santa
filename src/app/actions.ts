@@ -1,6 +1,6 @@
 "use server";
 
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { after } from "next/server";
@@ -94,9 +94,25 @@ export async function joinGroup(groupId: string, formData: FormData) {
   const [group] = await db.select().from(groups).where(eq(groups.id, groupId));
   if (!group) throw new Error("Группа не найдена");
   if (group.status !== "open") throw new Error("Жеребьёвка уже прошла — вступить нельзя");
+  // The organizer joins via a link carrying their admin key, so we can tie the two together.
+  const asOrganizer = str(formData, "key") === group.adminKey;
+  if (asOrganizer && group.organizerParticipantId) {
+    const [existing] = await db
+      .select({ token: participants.token })
+      .from(participants)
+      .where(eq(participants.id, group.organizerParticipantId));
+    if (existing) redirect(`/g/${groupId}/me?token=${existing.token}`);
+  }
   const token = newSecret();
   const email = normalizeEmail(str(formData, "email", 120));
-  await db.insert(participants).values({ id: newId(), groupId, name, email, token });
+  const participantId = newId();
+  await db.insert(participants).values({ id: participantId, groupId, name, email, token });
+  if (asOrganizer) {
+    await db
+      .update(groups)
+      .set({ organizerParticipantId: participantId })
+      .where(and(eq(groups.id, groupId), isNull(groups.organizerParticipantId)));
+  }
   const path = `/g/${groupId}/me?token=${token}`;
   if (email) {
     const origin = await requestOrigin();
@@ -263,6 +279,29 @@ export async function removeParticipant(groupId: string, key: string, participan
   await db
     .delete(participants)
     .where(and(eq(participants.id, participantId), eq(participants.groupId, groupId)));
+  if (group.organizerParticipantId === participantId) {
+    await db.update(groups).set({ organizerParticipantId: null }).where(eq(groups.id, groupId));
+  }
+  refresh();
+}
+
+/**
+ * Ties an existing personal cabinet to the organizer. The caller must hold both the
+ * admin key and that participant's secret token, so an organizer can't claim (and peek
+ * into) someone else's cabinet.
+ */
+export async function linkOrganizer(groupId: string, key: string, token: string) {
+  const { db, group } = await requireAdmin(groupId, key);
+  if (group.organizerParticipantId) return;
+  const [p] = await db
+    .select({ id: participants.id })
+    .from(participants)
+    .where(and(eq(participants.token, token), eq(participants.groupId, groupId)));
+  if (!p) return;
+  await db
+    .update(groups)
+    .set({ organizerParticipantId: p.id })
+    .where(and(eq(groups.id, groupId), isNull(groups.organizerParticipantId)));
   refresh();
 }
 

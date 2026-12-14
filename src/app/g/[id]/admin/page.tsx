@@ -6,7 +6,6 @@ import { getGroupForAdmin } from "@/lib/data";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { buttonVariants } from "@/components/ui/button";
 import { SubmitButton } from "@/components/submit-button";
 import { CopyLink } from "@/components/copy-link";
 import { DrawButton } from "@/components/draw-button";
@@ -15,6 +14,7 @@ import { Notice } from "@/components/notice";
 import { RememberLink } from "@/components/remember-link";
 import { SendToSelf } from "@/components/send-to-self";
 import { KeyRound } from "lucide-react";
+import { OrganizerParticipation } from "@/components/organizer-participation";
 import { PageSkeleton } from "@/components/page-skeleton";
 
 export default function AdminPage(props: PageProps<"/g/[id]/admin">) {
@@ -53,7 +53,7 @@ async function Admin({
     );
   }
 
-  const { group, members, exclusions } = data;
+  const { group, organizer, members, exclusions } = data;
   const isOpen = group.status === "open";
   const nameOf = new Map(members.map((m) => [m.id, m.name]));
 
@@ -86,18 +86,22 @@ async function Admin({
         <Card>
           <CardHeader>
             <CardTitle>Приглашение</CardTitle>
-            <CardDescription>
-              Отправьте эту ссылку участникам. Если вы тоже участвуете — перейдите по ней сами.
-            </CardDescription>
+            <CardDescription>Отправьте эту ссылку участникам.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent>
             <CopyLink path={`/g/${id}/join`} />
-            <Link href={`/g/${id}/join`} className={buttonVariants({ variant: "outline" })}>
-              Вступить самому
-            </Link>
           </CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Ваше участие</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <OrganizerParticipation groupId={id} adminKey={key} organizer={organizer} isOpen={isOpen} />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

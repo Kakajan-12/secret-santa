@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { joinGroup } from "@/app/actions";
-import { getPublicGroup } from "@/lib/data";
+import { getOrganizerCabinet, getPublicGroup } from "@/lib/data";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,15 +13,28 @@ import { PageSkeleton } from "@/components/page-skeleton";
 export default function JoinPage(props: PageProps<"/g/[id]/join">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Join params={props.params} />
+      <Join params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function Join({ params }: { params: Promise<{ id: string }> }) {
+async function Join({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
+  const sp = await searchParams;
+  const key = typeof sp.key === "string" ? sp.key : undefined;
   const data = await getPublicGroup(id);
   if (!data) notFound();
+  // The organizer who has already joined goes straight to their cabinet.
+  if (key) {
+    const cabinet = await getOrganizerCabinet(id, key);
+    if (cabinet) redirect(cabinet);
+  }
   const { group, memberNames } = data;
 
   return (
@@ -48,6 +61,7 @@ async function Join({ params }: { params: Promise<{ id: string }> }) {
           </CardHeader>
           <CardContent>
             <form action={joinGroup.bind(null, id)} className="space-y-4">
+              {key && <input type="hidden" name="key" value={key} />}
               <div className="space-y-1.5">
                 <Label htmlFor="name">Ваше имя</Label>
                 <Input id="name" name="name" required maxLength={60} placeholder="Аня" />
