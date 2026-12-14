@@ -33,9 +33,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </span>
               <span className="font-heading text-lg font-semibold tracking-wide">Тайный Санта</span>
             </Link>
-            <Link href="/new" className="text-sm text-gold/90 underline-offset-4 hover:text-gold hover:underline">
-              Новая группа
-            </Link>
+            <nav className="flex items-center gap-5 text-sm">
+              <Link href="/my" className="text-foreground/85 underline-offset-4 hover:text-foreground hover:underline">
+                Мои группы
+              </Link>
+              <Link href="/new" className="hidden text-gold/90 underline sm:inline-offset-4 hover:text-gold hover:underline">
+                Новая группа
+              </Link>
+            </nav>
           </div>
         </header>
         <main className="relative z-10 mx-auto w-full max-w-3xl flex-1 px-5 py-10">{children}</main>

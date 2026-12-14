@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { joinGroup } from "@/app/actions";
 import { getPublicGroup } from "@/lib/data";
@@ -58,6 +59,12 @@ async function Join({ params }: { params: Promise<{ id: string }> }) {
               <SubmitButton size="lg" className="w-full" pendingText="Вступаем…">
                 Вступить в группу
               </SubmitButton>
+              <p className="text-center text-xs text-muted-foreground">
+                Уже вступали?{" "}
+                <Link href="/my" className="text-gold underline-offset-4 hover:underline">
+                  Найдите свой кабинет в «Мои группы»
+                </Link>
+              </p>
             </form>
           </CardContent>
         </Card>

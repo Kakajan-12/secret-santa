@@ -11,6 +11,8 @@ import { CopyLink } from "@/components/copy-link";
 import { DrawButton } from "@/components/draw-button";
 import { GroupInfo } from "@/components/group-info";
 import { Notice } from "@/components/notice";
+import { RememberLink } from "@/components/remember-link";
+import { SendToSelf } from "@/components/send-to-self";
 import { KeyRound } from "lucide-react";
 import { PageSkeleton } from "@/components/page-skeleton";
 
@@ -58,11 +60,17 @@ async function Admin({
     <div className="space-y-8">
       <GroupInfo group={group} kicker="Панель организатора" />
 
-      <Notice icon={KeyRound} title="Это страница организатора">
+      <RememberLink groupId={id} groupName={group.name} role="admin" path={`/g/${id}/admin?key=${key}`} />
+      <Notice icon={KeyRound} title="Это страница организатора — сохраните ссылку">
         <p className="text-muted-foreground">
-          Сохраните её адрес в закладки — без него вы не сможете управлять группой. Не
-          отправляйте его участникам.
+          Без неё вы не сможете управлять группой. Отправьте её себе, чтобы не потерять. Этот браузер
+          тоже запомнит группу в разделе «Мои группы». Не пересылайте ссылку участникам.
         </p>
+        <SendToSelf
+          path={`/g/${id}/admin?key=${key}`}
+          subject={`Тайный Санта: ${group.name} — ссылка организатора`}
+          intro={`Моя ссылка организатора группы «${group.name}» (Тайный Санта). Никому не пересылать:`}
+        />
       </Notice>
 
       {isOpen && (

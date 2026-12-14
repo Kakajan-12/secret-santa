@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SubmitButton } from "@/components/submit-button";
-import { CopyLink } from "@/components/copy-link";
+import { RememberLink } from "@/components/remember-link";
+import { SendToSelf } from "@/components/send-to-self";
 import { GroupInfo } from "@/components/group-info";
 import { Notice } from "@/components/notice";
 import { Bookmark, Check, ExternalLink, Gift, Hourglass, Plus } from "lucide-react";
@@ -60,9 +61,23 @@ async function Me({
     <div className="space-y-8">
       <GroupInfo group={group} kicker={`Личный кабинет · ${me.name}`} />
 
+      <RememberLink
+        groupId={id}
+        groupName={group.name}
+        role="participant"
+        name={me.name}
+        path={`/g/${id}/me?token=${token}`}
+      />
       <Notice icon={Bookmark} title="Сохраните эту ссылку — это ваш вход">
-        <p className="text-muted-foreground">По ней вы узнаете, кому дарите подарок.</p>
-        <CopyLink path={`/g/${id}/me?token=${token}`} />
+        <p className="text-muted-foreground">
+          По ней вы узнаете, кому дарите подарок. Отправьте её себе, чтобы не потерять. Этот браузер
+          тоже запомнит кабинет в разделе «Мои группы».
+        </p>
+        <SendToSelf
+          path={`/g/${id}/me?token=${token}`}
+          subject={`Тайный Санта: ${group.name} — мой личный кабинет`}
+          intro={`Мой личный кабинет в группе «${group.name}» (Тайный Санта), ${me.name}:`}
+        />
       </Notice>
 
       {recipient ? (
