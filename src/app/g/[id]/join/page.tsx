@@ -1,12 +1,8 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { joinGroup } from "@/app/actions";
 import { getOrganizerCabinet, getPublicGroup } from "@/lib/data";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { SubmitButton } from "@/components/submit-button";
+import { JoinForm } from "@/components/join-form";
 import { GroupInfo } from "@/components/group-info";
 import { PageSkeleton } from "@/components/page-skeleton";
 
@@ -55,38 +51,12 @@ async function Join({
           <CardHeader>
             <CardTitle>Присоединиться</CardTitle>
             <CardDescription>
-              После этого вы получите личную ссылку. Сохраните её — по ней вы увидите, кому
+              Вы получите личную ссылку — она же придёт на почту. По ней вы увидите, кому
               дарите подарок.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form action={joinGroup.bind(null, id)} className="space-y-4">
-              {key && <input type="hidden" name="key" value={key} />}
-              <div className="space-y-1.5">
-                <Label htmlFor="name">Ваше имя</Label>
-                <Input id="name" name="name" required maxLength={60} placeholder="Аня" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email (необязательно)</Label>
-                <Input id="email" name="email" type="email" maxLength={120} placeholder="anya@example.com" />
-                <p className="text-xs text-muted-foreground">
-                  Пришлём ссылку на ваш кабинет и поможем восстановить её, если потеряете.
-                </p>
-              </div>
-              <SubmitButton size="lg" className="w-full" pendingText="Вступаем…">
-                Вступить в группу
-              </SubmitButton>
-              <p className="text-center text-xs text-muted-foreground">
-                Уже вступали?{" "}
-                <Link href="/my" className="text-gold underline-offset-4 hover:underline">
-                  Мои группы
-                </Link>{" "}
-                ·{" "}
-                <Link href="/recover" className="text-gold underline-offset-4 hover:underline">
-                  восстановить по email
-                </Link>
-              </p>
-            </form>
+            <JoinForm groupId={id} adminKey={key} />
           </CardContent>
         </Card>
       ) : (

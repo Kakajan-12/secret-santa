@@ -52,6 +52,8 @@ async function requireParticipant(token: string) {
   return { db, me, group };
 }
 
+const RECOVERY_COOLDOWN_MS = 60_000;
+
 /* ---------- Group ---------- */
 
 export async function createGroup(formData: FormData) {
@@ -87,13 +89,20 @@ export async function createGroup(formData: FormData) {
   redirect(path);
 }
 
-export async function joinGroup(groupId: string, formData: FormData) {
+export type JoinState =
+  | { error?: string; nameTaken?: string; email?: string; alreadyJoined?: string }
+  | null;
+
+export async function joinGroup(groupId: string, _prev: JoinState, formData: FormData): Promise<JoinState> {
   const name = str(formData, "name", 60);
-  if (!name) throw new Error("Укажите имя");
+  if (!name) return { error: "Укажите имя" };
+  const rawEmail = str(formData, "email", 120);
+  const email = normalizeEmail(rawEmail);
+  if (!email) return { error: rawEmail ? "Похоже, в адресе ошибка" : "Укажите email" };
   const db = await getDb();
   const [group] = await db.select().from(groups).where(eq(groups.id, groupId));
-  if (!group) throw new Error("Группа не найдена");
-  if (group.status !== "open") throw new Error("Жеребьёвка уже прошла — вступить нельзя");
+  if (!group) return { error: "Группа не найдена" };
+  if (group.status !== "open") return { error: "Жеребьёвка уже прошла — вступить нельзя" };
   // The organizer joins via a link carrying their admin key, so we can tie the two together.
   const asOrganizer = str(formData, "key") === group.adminKey;
   if (asOrganizer && group.organizerParticipantId) {
@@ -103,8 +112,46 @@ export async function joinGroup(groupId: string, formData: FormData) {
       .where(eq(participants.id, group.organizerParticipantId));
     if (existing) redirect(`/g/${groupId}/me?token=${existing.token}`);
   }
+
+  // One e-mail = one participant per group. Someone who lost their link gets it mailed
+  // instead of a second cabinet. The link itself is never shown here: anyone could type
+  // someone else's address.
+  const [sameEmail] = await db
+    .select({ name: participants.name, token: participants.token })
+    .from(participants)
+    .where(and(eq(participants.groupId, groupId), sql`lower(${participants.email}) = ${email}`));
+  if (sameEmail) {
+    const [log] = await db.select().from(emailLog).where(eq(emailLog.email, email));
+    if (!log || Date.now() - log.lastSentAt.getTime() >= RECOVERY_COOLDOWN_MS) {
+      await db
+        .insert(emailLog)
+        .values({ email, lastSentAt: new Date() })
+        .onConflictDoUpdate({ target: emailLog.email, set: { lastSentAt: new Date() } });
+      const origin = await requestOrigin();
+      after(() =>
+        sendLinksEmail({
+          to: email,
+          origin,
+          subject: `Ваш кабинет Тайного Санты: ${group.name}`,
+          title: "Вы уже в группе",
+          lead: "С этим адресом уже есть участник. Вот ссылка на ваш кабинет — второй не нужен.",
+          links: [{ groupName: group.name, role: "participant", name: sameEmail.name, path: `/g/${groupId}/me?token=${sameEmail.token}` }],
+        }),
+      );
+    }
+    return { alreadyJoined: email };
+  }
+
+  // Same name already in the group? Ask once — it may be the same person with a new e-mail.
+  if (str(formData, "confirmName") !== "1") {
+    const [sameName] = await db
+      .select({ id: participants.id })
+      .from(participants)
+      .where(and(eq(participants.groupId, groupId), sql`lower(${participants.name}) = ${name.toLowerCase()}`));
+    if (sameName) return { nameTaken: name, email };
+  }
+
   const token = newSecret();
-  const email = normalizeEmail(str(formData, "email", 120));
   const participantId = newId();
   await db.insert(participants).values({ id: participantId, groupId, name, email, token });
   if (asOrganizer) {
@@ -114,19 +161,17 @@ export async function joinGroup(groupId: string, formData: FormData) {
       .where(and(eq(groups.id, groupId), isNull(groups.organizerParticipantId)));
   }
   const path = `/g/${groupId}/me?token=${token}`;
-  if (email) {
-    const origin = await requestOrigin();
-    after(() =>
-      sendLinksEmail({
-        to: email,
-        origin,
-        subject: `Ваш кабинет Тайного Санты: ${group.name}`,
-        title: `Вы в группе, ${name}!`,
-        lead: "Сохраните это письмо — по ссылке ниже вы узнаете, кому дарите подарок.",
-        links: [{ groupName: group.name, role: "participant", name, path }],
-      }),
-    );
-  }
+  const origin = await requestOrigin();
+  after(() =>
+    sendLinksEmail({
+      to: email,
+      origin,
+      subject: `Ваш кабинет Тайного Санты: ${group.name}`,
+      title: `Вы в группе, ${name}!`,
+      lead: "Сохраните это письмо — по ссылке ниже вы узнаете, кому дарите подарок.",
+      links: [{ groupName: group.name, role: "participant", name, path }],
+    }),
+  );
   redirect(path);
 }
 
@@ -139,6 +184,19 @@ export async function setMyEmail(token: string, _prev: EmailFormState, formData:
   const raw = str(formData, "email", 120);
   const email = normalizeEmail(raw);
   if (raw && !email) return { error: "Похоже, в адресе ошибка" };
+  if (email) {
+    const [taken] = await db
+      .select({ id: participants.id })
+      .from(participants)
+      .where(
+        and(
+          eq(participants.groupId, me.groupId),
+          sql`lower(${participants.email}) = ${email}`,
+          sql`${participants.id} <> ${me.id}`,
+        ),
+      );
+    if (taken) return { error: "Этот email уже у другого участника группы" };
+  }
   await db.update(participants).set({ email }).where(eq(participants.id, me.id));
   refresh();
   return { ok: true };
@@ -158,8 +216,6 @@ export async function setAdminEmail(
   refresh();
   return { ok: true };
 }
-
-const RECOVERY_COOLDOWN_MS = 60_000;
 
 export async function requestRecovery(_prev: EmailFormState, formData: FormData): Promise<EmailFormState> {
   const email = normalizeEmail(str(formData, "email", 120));
